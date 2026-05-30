@@ -1,0 +1,1817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Learning Lab: Airwallex Billing</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --aw-orange: #FF6B2C;
+    --aw-purple: #6B2CF5;
+    --aw-purple-light: #EDE8FE;
+    --aw-orange-light: #FFF1EB;
+    --aw-dark: #111118;
+    --aw-mid: #44444F;
+    --aw-subtle: #8888A0;
+    --aw-border: #E5E5EE;
+    --aw-bg: #FFFFFF;
+    --aw-bg-soft: #F8F8FC;
+    --aw-green: #16A34A;
+    --aw-green-light: #DCFCE7;
+    --aw-red: #DC2626;
+    --aw-red-light: #FEE2E2;
+    --aw-amber: #D97706;
+    --aw-amber-light: #FEF3C7;
+    --radius: 8px;
+    --radius-lg: 14px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--aw-bg);
+    color: var(--aw-dark);
+    font-size: 14px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── DISCLAIMER BANNER ── */
+  .disclaimer-banner {
+    position: sticky; top: 0; z-index: 200;
+    background: #1a1a2e;
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 400;
+    padding: 11px 24px;
+    display: flex; align-items: center; gap: 10px;
+    border-bottom: 3px solid var(--aw-orange);
+    line-height: 1.5;
+  }
+  .disclaimer-banner strong { color: var(--aw-orange); font-weight: 700; }
+
+  /* ── LAYOUT ── */
+  .layout { display: flex; min-height: 100vh; }
+
+  .toc-sidebar {
+    width: 220px; flex-shrink: 0;
+    position: fixed; top: 44px; left: 0; bottom: 0;
+    background: var(--aw-bg-soft);
+    border-right: 1px solid var(--aw-border);
+    padding: 28px 0;
+    overflow-y: auto; z-index: 100;
+  }
+
+  .toc-logo { padding: 0 20px 20px; border-bottom: 1px solid var(--aw-border); margin-bottom: 16px; }
+  .toc-logo-mark { font-weight: 700; font-size: 15px; color: var(--aw-dark); letter-spacing: -0.3px; }
+  .toc-logo-mark span { color: var(--aw-orange); }
+  .toc-badge {
+    margin-top: 6px; display: inline-block;
+    font-size: 10px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase;
+    background: var(--aw-purple-light); color: var(--aw-purple);
+    padding: 2px 8px; border-radius: 20px;
+  }
+
+  .toc-label {
+    font-size: 10px; font-weight: 600; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--aw-subtle);
+    padding: 0 20px 6px;
+  }
+
+  .toc-item {
+    display: block; padding: 7px 20px;
+    font-size: 12.5px; font-weight: 500; color: var(--aw-mid);
+    text-decoration: none;
+    border-left: 3px solid transparent;
+    transition: all 0.15s;
+  }
+  .toc-item:hover, .toc-item.active {
+    color: var(--aw-purple);
+    border-left-color: var(--aw-purple);
+    background: var(--aw-purple-light);
+  }
+
+  .main-content {
+    margin-left: 220px; flex: 1;
+    max-width: 920px;
+    padding: 0 56px 80px;
+  }
+
+  /* ── HEADER ── */
+  .doc-header {
+    padding: 44px 0 36px;
+    border-bottom: 2px solid var(--aw-border);
+    margin-bottom: 48px; position: relative;
+  }
+  .doc-header::after {
+    content: ''; position: absolute; bottom: -2px; left: 0;
+    width: 80px; height: 2px;
+    background: linear-gradient(90deg, var(--aw-orange), var(--aw-purple));
+  }
+  .doc-eyebrow {
+    font-size: 11px; font-weight: 600; letter-spacing: 1.2px;
+    text-transform: uppercase; color: var(--aw-orange); margin-bottom: 10px;
+  }
+  .doc-title {
+    font-size: 36px; font-weight: 700;
+    color: var(--aw-dark); letter-spacing: -0.8px;
+    line-height: 1.15; margin-bottom: 14px;
+  }
+  .doc-title span { color: var(--aw-purple); }
+  .doc-meta { display: flex; gap: 24px; flex-wrap: wrap; font-size: 12.5px; color: var(--aw-subtle); }
+  .doc-meta strong { color: var(--aw-mid); }
+
+  /* ── SECTIONS ── */
+  .section { margin-bottom: 56px; scroll-margin-top: 24px; }
+
+  .section-header {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 20px; padding-bottom: 12px;
+    border-bottom: 1px solid var(--aw-border);
+  }
+  .section-icon {
+    width: 32px; height: 32px;
+    background: var(--aw-purple-light);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; flex-shrink: 0;
+  }
+  .section-title { font-size: 18px; font-weight: 700; color: var(--aw-dark); letter-spacing: -0.3px; }
+  .section-num { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--aw-subtle); }
+
+  .subsection-title {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.8px;
+    text-transform: uppercase; color: var(--aw-subtle);
+    margin: 20px 0 10px;
+  }
+
+  .body { font-size: 13.5px; color: var(--aw-mid); margin-bottom: 16px; line-height: 1.65; }
+
+  /* ── CALLOUTS ── */
+  .callout {
+    border-radius: var(--radius-lg); padding: 16px 20px;
+    margin-bottom: 16px; border-left: 3px solid; font-size: 13.5px;
+  }
+  .callout.orange { background: var(--aw-orange-light); border-color: var(--aw-orange); }
+  .callout.purple { background: var(--aw-purple-light); border-color: var(--aw-purple); }
+  .callout.gray { background: var(--aw-bg-soft); border-color: var(--aw-border); }
+  .callout-title { font-weight: 700; margin-bottom: 4px; font-size: 13px; }
+  .callout.orange .callout-title { color: var(--aw-orange); }
+  .callout.purple .callout-title { color: var(--aw-purple); }
+
+  /* ── VALUE PROP CARDS ── */
+  .vp-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 20px; }
+  .vp-card {
+    border: 1px solid var(--aw-border); border-radius: var(--radius-lg);
+    padding: 18px 16px; background: var(--aw-bg); transition: box-shadow 0.15s;
+  }
+  .vp-card:hover { box-shadow: 0 4px 20px rgba(107,44,245,0.08); }
+  .vp-card-icon { font-size: 22px; margin-bottom: 8px; }
+  .vp-card-title { font-size: 13px; font-weight: 700; color: var(--aw-dark); margin-bottom: 4px; }
+  .vp-card-body { font-size: 12.5px; color: var(--aw-mid); line-height: 1.5; }
+
+  /* ── TABLES ── */
+  .table-wrap { overflow-x: auto; margin-bottom: 20px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  thead tr { background: var(--aw-dark); color: #fff; }
+  thead th { padding: 10px 14px; font-weight: 600; text-align: left; font-size: 12px; }
+  thead th:first-child { border-radius: 8px 0 0 0; }
+  thead th:last-child { border-radius: 0 8px 0 0; }
+  tbody tr { border-bottom: 1px solid var(--aw-border); }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:nth-child(even) { background: var(--aw-bg-soft); }
+  tbody td { padding: 10px 14px; color: var(--aw-mid); vertical-align: top; }
+  tbody td:first-child { color: var(--aw-dark); font-weight: 500; }
+
+  /* ── PILL BADGES ── */
+  .pill {
+    display: inline-block; font-size: 11px; font-weight: 600;
+    padding: 3px 10px; border-radius: 20px; letter-spacing: 0.3px;
+  }
+  .pill-green { background: var(--aw-green-light); color: var(--aw-green); }
+  .pill-orange { background: var(--aw-orange-light); color: var(--aw-orange); }
+  .pill-purple { background: var(--aw-purple-light); color: var(--aw-purple); }
+
+  /* ── TWO COL ── */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+
+  /* ── CHECK LIST ── */
+  .check-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .check-list li {
+    font-size: 12.5px; color: var(--aw-mid);
+    padding-left: 18px; position: relative;
+  }
+  .check-list li::before {
+    content: '✓'; position: absolute; left: 0;
+    color: var(--aw-purple); font-weight: 700;
+  }
+
+  .divider { height: 1px; background: var(--aw-border); margin: 24px 0; }
+  .mono { font-family: 'DM Mono', monospace; font-size: 11.5px; background: var(--aw-bg-soft); padding: 1px 5px; border-radius: 4px; }
+
+  /* ────────────────────────────────────────────
+     § 1  WHAT IS AIRWALLEX BILLING
+  ──────────────────────────────────────────── */
+  .pillars { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-top: 16px; }
+  .pillar {
+    border: 1px solid var(--aw-border); border-radius: var(--radius-lg);
+    padding: 20px 16px; background: var(--aw-bg-soft;) text-align: center;
+  }
+  .pillar-icon { font-size: 28px; margin-bottom: 10px; }
+  .pillar-title { font-size: 13px; font-weight: 700; color: var(--aw-dark); margin-bottom: 6px; }
+  .pillar-body { font-size: 12px; color: var(--aw-mid); line-height: 1.5; }
+
+  /* ── CTA CARD (Sales Brief link) ── */
+  .cta-card {
+    display: flex; align-items: center; justify-content: space-between;
+    border: 1.5px solid var(--aw-purple); border-radius: var(--radius-lg);
+    padding: 20px 24px; background: var(--aw-purple-light);
+    text-decoration: none; transition: box-shadow 0.15s;
+    gap: 16px;
+  }
+  .cta-card:hover { box-shadow: 0 4px 20px rgba(107,44,245,0.15); }
+  .cta-card-left .cta-eyebrow {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.8px;
+    text-transform: uppercase; color: var(--aw-purple); margin-bottom: 4px;
+  }
+  .cta-card-left .cta-title { font-size: 15px; font-weight: 700; color: var(--aw-dark); }
+  .cta-card-left .cta-desc { font-size: 12.5px; color: var(--aw-mid); margin-top: 4px; }
+  .cta-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--aw-purple); color: #fff;
+    font-size: 13px; font-weight: 600;
+    padding: 10px 20px; border-radius: var(--radius);
+    white-space: nowrap; flex-shrink: 0; text-decoration: none;
+    transition: opacity 0.15s;
+  }
+  .cta-btn:hover { opacity: 0.88; }
+
+  /* ────────────────────────────────────────────
+     § 3  BEFORE / AFTER MENTAL MODEL
+  ──────────────────────────────────────────── */
+  .bau-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+  .bau-card {
+    border-radius: var(--radius-lg); padding: 22px 20px;
+    border: 1px solid var(--aw-border);
+  }
+  .bau-card.before { background: #FAFAFA; border-color: #E0E0EE; }
+  .bau-card.after { background: var(--aw-purple-light); border-color: var(--aw-purple); }
+
+  .bau-label {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.9px;
+    text-transform: uppercase; margin-bottom: 10px;
+  }
+  .bau-card.before .bau-label { color: var(--aw-subtle); }
+  .bau-card.after .bau-label { color: var(--aw-purple); }
+
+  .bau-title {
+    font-size: 15px; font-weight: 700; margin-bottom: 14px; line-height: 1.3;
+  }
+  .bau-card.before .bau-title { color: var(--aw-dark); }
+  .bau-card.after .bau-title { color: var(--aw-purple); }
+
+  .bau-row {
+    display: flex; align-items: flex-start; gap: 10px;
+    margin-bottom: 10px; font-size: 12.5px;
+  }
+  .bau-row:last-child { margin-bottom: 0; }
+  .bau-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+  .bau-text { color: var(--aw-mid); line-height: 1.5; }
+  .bau-card.after .bau-text { color: #3D1FA8; }
+
+  /* ────────────────────────────────────────────
+     § 4  USAGE-BASED BILLING SIMULATOR
+  ──────────────────────────────────────────── */
+  .simulator-shell {
+    border: 1px solid var(--aw-border); border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .sim-toolbar {
+    background: var(--aw-dark); padding: 10px 18px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .sim-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .sim-dot.red { background: #EF4444; }
+  .sim-dot.yellow { background: #EAB308; }
+  .sim-dot.green { background: #22C55E; }
+  .sim-title-bar { font-size: 11px; color: #8888A0; margin-left: 8px; font-family: 'DM Mono', monospace; }
+
+  .sim-body { padding: 24px; background: var(--aw-bg); }
+
+  .sim-scenario-tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+  .sim-tab {
+    padding: 7px 16px; border-radius: 20px; font-size: 12px; font-weight: 600;
+    cursor: pointer; border: 1.5px solid var(--aw-border);
+    color: var(--aw-mid); background: var(--aw-bg); transition: all 0.15s;
+  }
+  .sim-tab.active { background: var(--aw-purple); color: #fff; border-color: var(--aw-purple); }
+  .sim-tab:hover:not(.active) { border-color: var(--aw-purple); color: var(--aw-purple); }
+
+  .sim-panel { display: none; }
+  .sim-panel.active { display: block; }
+
+  .sim-product-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .sim-product-name { font-size: 14px; font-weight: 700; color: var(--aw-dark); }
+  .sim-product-badge { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; background: var(--aw-orange-light); color: var(--aw-orange); }
+
+  .sim-controls { margin-bottom: 20px; }
+  .sim-control-row { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+  .sim-control-label { font-size: 12px; font-weight: 600; color: var(--aw-mid); width: 140px; flex-shrink: 0; }
+  .sim-slider { flex: 1; accent-color: var(--aw-purple); height: 4px; cursor: pointer; }
+  .sim-value {
+    font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 500;
+    color: var(--aw-purple); width: 80px; text-align: right; flex-shrink: 0;
+  }
+
+  .sim-invoice-preview {
+    background: var(--aw-bg-soft); border: 1px solid var(--aw-border);
+    border-radius: var(--radius); padding: 18px 20px;
+  }
+  .sim-invoice-title {
+    font-size: 12px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.8px; color: var(--aw-subtle); margin-bottom: 12px;
+  }
+  .sim-line { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--aw-border); font-size: 12.5px; }
+  .sim-line:last-of-type { border-bottom: none; }
+  .sim-line-label { color: var(--aw-mid); }
+  .sim-line-val { font-weight: 600; color: var(--aw-dark); font-family: 'DM Mono', monospace; font-size: 12px; }
+  .sim-total {
+    display: flex; justify-content: space-between;
+    margin-top: 10px; padding-top: 10px;
+    border-top: 2px solid var(--aw-dark);
+    font-size: 14px; font-weight: 700; color: var(--aw-dark);
+  }
+  .sim-total-amount { color: var(--aw-purple); font-family: 'DM Mono', monospace; }
+
+  .sim-insight {
+    margin-top: 12px; padding: 12px 16px;
+    background: var(--aw-orange-light); border-left: 3px solid var(--aw-orange);
+    border-radius: var(--radius); font-size: 12.5px; color: var(--aw-mid);
+  }
+  .sim-insight strong { color: var(--aw-orange); }
+
+  /* ────────────────────────────────────────────
+     § 5  OBJECTION FLASH CARDS
+  ──────────────────────────────────────────── */
+  .flash-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+
+  .flash-card {
+    perspective: 1000px; height: 180px; cursor: pointer;
+  }
+  .flash-inner {
+    position: relative; width: 100%; height: 100%;
+    transition: transform 0.5s; transform-style: preserve-3d;
+  }
+  .flash-card.flipped .flash-inner { transform: rotateY(180deg); }
+
+  .flash-front, .flash-back {
+    position: absolute; width: 100%; height: 100%;
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    border-radius: var(--radius-lg); padding: 20px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .flash-front {
+    background: var(--aw-bg-soft); border: 1px solid var(--aw-border);
+  }
+  .flash-back {
+    background: var(--aw-purple-light); border: 1.5px solid var(--aw-purple);
+    transform: rotateY(180deg);
+  }
+  .flash-eyebrow {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.8px;
+    text-transform: uppercase; margin-bottom: 6px;
+  }
+  .flash-front .flash-eyebrow { color: var(--aw-orange); }
+  .flash-back .flash-eyebrow { color: var(--aw-purple); }
+
+  .flash-text { font-size: 13px; font-weight: 600; color: var(--aw-dark); line-height: 1.45; flex: 1; display: flex; align-items: center; }
+  .flash-back .flash-text { font-size: 12.5px; font-weight: 500; color: var(--aw-mid); align-items: flex-start; }
+  .flash-back .flash-text strong { color: var(--aw-purple); font-weight: 700; }
+
+  .flash-hint {
+    font-size: 11px; color: var(--aw-subtle); display: flex;
+    align-items: center; gap: 4px; margin-top: 8px;
+  }
+  .flash-back .flash-hint { color: var(--aw-purple); opacity: 0.7; }
+
+  /* ────────────────────────────────────────────
+     § 6  CLIENT FIT CHECKER
+  ──────────────────────────────────────────── */
+  .fit-checker {
+    border: 1px solid var(--aw-border); border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .fit-header {
+    background: var(--aw-dark); padding: 16px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .fit-header-title { font-size: 14px; font-weight: 700; color: #fff; }
+  .fit-progress-bar {
+    display: flex; gap: 4px; align-items: center;
+  }
+  .fit-pip {
+    width: 22px; height: 4px; border-radius: 2px;
+    background: rgba(255,255,255,0.2); transition: background 0.3s;
+  }
+  .fit-pip.done { background: var(--aw-purple); }
+  .fit-pip.active { background: var(--aw-orange); }
+
+  .fit-body { padding: 28px 24px; }
+  .fit-step { display: none; }
+  .fit-step.active { display: block; }
+
+  .fit-q {
+    font-size: 15px; font-weight: 700; color: var(--aw-dark);
+    margin-bottom: 6px; line-height: 1.4;
+  }
+  .fit-q-sub { font-size: 12.5px; color: var(--aw-subtle); margin-bottom: 20px; }
+
+  .fit-options { display: flex; flex-direction: column; gap: 10px; }
+  .fit-option {
+    display: flex; align-items: center; gap: 14px;
+    border: 1.5px solid var(--aw-border); border-radius: var(--radius);
+    padding: 14px 16px; cursor: pointer; transition: all 0.15s;
+    background: var(--aw-bg);
+  }
+  .fit-option:hover { border-color: var(--aw-purple); background: var(--aw-purple-light); }
+  .fit-option-radio {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 2px solid var(--aw-border); flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .fit-option:hover .fit-option-radio { border-color: var(--aw-purple); }
+  .fit-option-label { font-size: 13px; font-weight: 500; color: var(--aw-dark); }
+  .fit-option-sub { font-size: 11.5px; color: var(--aw-subtle); margin-top: 1px; }
+
+  /* outcome screen */
+  .fit-outcome { display: none; text-align: center; padding: 8px 0; }
+  .fit-outcome.visible { display: block; }
+
+  .outcome-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.8px;
+    text-transform: uppercase; padding: 6px 16px; border-radius: 20px;
+    margin-bottom: 14px;
+  }
+  .outcome-badge.go { background: var(--aw-green-light); color: var(--aw-green); }
+  .outcome-badge.caveat { background: var(--aw-purple-light); color: var(--aw-purple); }
+  .outcome-badge.nurture { background: var(--aw-amber-light); color: var(--aw-amber); }
+  .outcome-badge.insufficient { background: var(--aw-border); color: var(--aw-subtle); }
+  .outcome-badge.crosssell { background: var(--aw-orange-light); color: var(--aw-orange); }
+
+  .outcome-headline { font-size: 20px; font-weight: 700; color: var(--aw-dark); margin-bottom: 8px; }
+  .outcome-desc { font-size: 13px; color: var(--aw-mid); line-height: 1.6; margin-bottom: 20px; max-width: 480px; margin-left: auto; margin-right: auto; }
+
+  .outcome-actions { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+  .outcome-action {
+    font-size: 12.5px; font-weight: 600; padding: 4px 0;
+    color: var(--aw-mid); display: flex; align-items: center; gap: 6px;
+  }
+  .outcome-action::before { content: '→'; color: var(--aw-purple); }
+
+  .fit-footer {
+    padding: 14px 24px; background: var(--aw-bg-soft);
+    border-top: 1px solid var(--aw-border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .fit-score-display { font-size: 12px; color: var(--aw-subtle); font-family: 'DM Mono', monospace; }
+  .fit-reset-btn {
+    font-size: 12px; font-weight: 600; color: var(--aw-purple);
+    background: none; border: none; cursor: pointer; text-decoration: underline;
+  }
+
+  /* ────────────────────────────────────────────
+     § 7  DISCOVERY CHEAT SHEET
+  ──────────────────────────────────────────── */
+  .role-tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .role-tab {
+    padding: 7px 16px; border-radius: 20px; font-size: 12px; font-weight: 600;
+    cursor: pointer; border: 1.5px solid var(--aw-border);
+    color: var(--aw-mid); background: var(--aw-bg); transition: all 0.15s;
+  }
+  .role-tab.active { background: var(--aw-orange); color: #fff; border-color: var(--aw-orange); }
+  .role-tab:hover:not(.active) { border-color: var(--aw-orange); color: var(--aw-orange); }
+
+  .role-panel { display: none; }
+  .role-panel.active { display: block; }
+
+  .role-goal {
+    background: var(--aw-orange-light); border-left: 3px solid var(--aw-orange);
+    border-radius: var(--radius); padding: 12px 16px;
+    font-size: 12.5px; color: var(--aw-mid); margin-bottom: 16px;
+  }
+  .role-goal strong { color: var(--aw-orange); }
+
+  .q-list { display: flex; flex-direction: column; gap: 10px; }
+  .q-item {
+    display: flex; gap: 12px; align-items: flex-start;
+    background: var(--aw-bg-soft); border: 1px solid var(--aw-border);
+    border-radius: var(--radius); padding: 12px 14px;
+  }
+  .q-num {
+    font-family: 'DM Mono', monospace; font-size: 11px; font-weight: 500;
+    color: var(--aw-purple); background: var(--aw-purple-light);
+    width: 22px; height: 22px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 1px;
+  }
+  .q-text { font-size: 13px; color: var(--aw-dark); line-height: 1.5; font-style: italic; }
+  .q-note { font-size: 11.5px; color: var(--aw-subtle); margin-top: 4px; font-style: normal; }
+
+  .signal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .signal-card {
+    border-radius: var(--radius); padding: 12px 14px;
+    border: 1px solid var(--aw-border); background: var(--aw-bg);
+    font-size: 12px; color: var(--aw-mid);
+  }
+  .signal-card-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px; color: var(--aw-orange); }
+
+  /* ────────────────────────────────────────────
+     § 8  KNOWLEDGE CHECK
+  ──────────────────────────────────────────── */
+  .quiz-shell {
+    border: 1px solid var(--aw-border); border-radius: var(--radius-lg); overflow: hidden;
+  }
+  .quiz-header {
+    background: var(--aw-dark); padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .quiz-header-title { font-size: 14px; font-weight: 700; color: #fff; }
+  .quiz-score-pill {
+    font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 500;
+    color: #fff; background: rgba(255,255,255,0.12);
+    padding: 4px 12px; border-radius: 20px;
+  }
+
+  .quiz-body { padding: 28px 24px; }
+
+  .quiz-q-area { display: none; }
+  .quiz-q-area.active { display: block; }
+
+  .quiz-q-num {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.8px;
+    text-transform: uppercase; color: var(--aw-purple); margin-bottom: 6px;
+  }
+  .quiz-q-text { font-size: 15px; font-weight: 700; color: var(--aw-dark); margin-bottom: 20px; line-height: 1.4; }
+
+  .quiz-options { display: flex; flex-direction: column; gap: 8px; }
+  .quiz-option {
+    display: flex; align-items: flex-start; gap: 12px;
+    border: 1.5px solid var(--aw-border); border-radius: var(--radius);
+    padding: 12px 16px; cursor: pointer; transition: all 0.15s;
+    background: var(--aw-bg);
+  }
+  .quiz-option:hover:not(.disabled) { border-color: var(--aw-purple); background: var(--aw-purple-light); }
+  .quiz-option.correct { border-color: var(--aw-green); background: var(--aw-green-light); cursor: default; }
+  .quiz-option.wrong { border-color: var(--aw-red); background: var(--aw-red-light); cursor: default; }
+  .quiz-option.missed { border-color: var(--aw-green); background: var(--aw-green-light); opacity: 0.6; cursor: default; }
+  .quiz-option.disabled { cursor: default; }
+  .quiz-opt-letter {
+    font-family: 'DM Mono', monospace; font-size: 11px; font-weight: 700;
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--aw-bg-soft); border: 1.5px solid var(--aw-border);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; color: var(--aw-mid); margin-top: 1px;
+  }
+  .quiz-option.correct .quiz-opt-letter { background: var(--aw-green); border-color: var(--aw-green); color: #fff; }
+  .quiz-option.wrong .quiz-opt-letter { background: var(--aw-red); border-color: var(--aw-red); color: #fff; }
+  .quiz-option.missed .quiz-opt-letter { background: var(--aw-green); border-color: var(--aw-green); color: #fff; }
+  .quiz-opt-text { font-size: 13px; color: var(--aw-dark); line-height: 1.5; }
+
+  .quiz-reveal {
+    display: none; margin-top: 14px;
+    background: var(--aw-bg-soft); border: 1px solid var(--aw-border);
+    border-radius: var(--radius); padding: 14px 16px;
+    font-size: 13px; color: var(--aw-mid); line-height: 1.55;
+  }
+  .quiz-reveal.visible { display: block; }
+  .quiz-reveal strong { color: var(--aw-purple); }
+
+  .quiz-next-btn {
+    display: none; margin-top: 16px;
+    background: var(--aw-purple); color: #fff;
+    font-size: 13px; font-weight: 600; padding: 10px 24px;
+    border-radius: var(--radius); border: none; cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .quiz-next-btn:hover { opacity: 0.88; }
+  .quiz-next-btn.visible { display: inline-block; }
+
+  .quiz-complete { display: none; text-align: center; padding: 20px 0; }
+  .quiz-complete.visible { display: block; }
+  .quiz-complete-icon { font-size: 48px; margin-bottom: 12px; }
+  .quiz-complete-title { font-size: 20px; font-weight: 700; color: var(--aw-dark); margin-bottom: 6px; }
+  .quiz-complete-sub { font-size: 13px; color: var(--aw-mid); margin-bottom: 20px; }
+  .quiz-complete-score {
+    display: inline-block;
+    font-family: 'DM Mono', monospace; font-size: 36px; font-weight: 700;
+    color: var(--aw-purple); margin-bottom: 16px;
+  }
+  .quiz-restart-btn {
+    background: none; border: 1.5px solid var(--aw-purple); color: var(--aw-purple);
+    font-size: 13px; font-weight: 600; padding: 9px 22px;
+    border-radius: var(--radius); cursor: pointer; transition: all 0.15s;
+  }
+  .quiz-restart-btn:hover { background: var(--aw-purple); color: #fff; }
+
+  .quiz-footer {
+    padding: 14px 24px; background: var(--aw-bg-soft);
+    border-top: 1px solid var(--aw-border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .quiz-progress-dots { display: flex; gap: 6px; }
+  .quiz-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--aw-border); transition: background 0.3s;
+  }
+  .quiz-dot.done-correct { background: var(--aw-green); }
+  .quiz-dot.done-wrong { background: var(--aw-red); }
+  .quiz-dot.current { background: var(--aw-purple); }
+  .quiz-q-counter { font-size: 12px; color: var(--aw-subtle); font-family: 'DM Mono', monospace; }
+
+  /* ── FOOTER ── */
+  .doc-footer {
+    margin-left: 220px; padding: 18px 56px;
+    border-top: 1px solid var(--aw-border);
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11.5px; color: var(--aw-subtle);
+  }
+  .doc-footer .brand { font-weight: 700; color: var(--aw-dark); }
+</style>
+</head>
+<body>
+
+<!-- DISCLAIMER BANNER -->
+<div class="disclaimer-banner">
+  <span>⚠️</span>
+  <span><strong>Disclaimer:</strong> this is a learning lab mock-up — for internal training purposes only. Not for external distribution.</span>
+</div>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <nav class="toc-sidebar">
+    <div class="toc-logo">
+      <div class="toc-logo-mark">Airwallex</div>
+      <div class="toc-badge">Learning Lab</div>
+    </div>
+    <div class="toc-label">Sections</div>
+    <a href="#what-is" class="toc-item">What is Billing</a>
+    <a href="#sales-brief" class="toc-item">Sales Brief</a>
+    <a href="#mental-model" class="toc-item">Before / After</a>
+    <a href="#simulator" class="toc-item">Billing Simulator</a>
+    <a href="#objections" class="toc-item">Objection Cards</a>
+    <a href="#fit-checker" class="toc-item">Client Fit Checker</a>
+    <a href="#discovery" class="toc-item">Discovery Cheat Sheet</a>
+    <a href="#knowledge-check" class="toc-item">Knowledge Check</a>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main-content">
+
+    <header class="doc-header">
+      <div class="doc-eyebrow">Sales Enablement · Internal Training Resource</div>
+      <h1 class="doc-title">Learning Lab: <span>Airwallex Billing</span></h1>
+      <div class="doc-meta">
+        <div><strong>Audience:</strong> SDRs, Inbound AEs, AEs, AMs</div>
+        <div><strong>Last Updated:</strong> 30 May 2026</div>
+        <div><strong>Format:</strong> Self-serve interactive</div>
+      </div>
+    </header>
+
+
+    <!-- ① WHAT IS AIRWALLEX BILLING -->
+    <section class="section" id="what-is">
+      <div class="section-header">
+        <div class="section-icon">📋</div>
+        <div>
+          <div class="section-num">01</div>
+          <div class="section-title">What is Airwallex Billing?</div>
+        </div>
+      </div>
+
+      <p class="body">Airwallex Billing is an end-to-end <strong>quote-to-cash platform</strong> — built natively on Airwallex's global payments infrastructure. It handles the full revenue collection lifecycle: from creating invoices and managing subscriptions to usage-based billing and automated tax compliance, all in one place.</p>
+
+      <p class="body">Unlike standalone billing tools, Airwallex Billing is directly connected to the same account your customers use to move money globally — meaning revenue collected through Billing settles straight into Airwallex, with no need for a separate treasury layer or payment processor.</p>
+
+      <div class="pillars">
+        <div class="vp-card">
+          <div class="vp-card-icon">🌏</div>
+          <div class="vp-card-title">Global by Default</div>
+          <div class="vp-card-body">130+ currencies, 160+ payment methods. One account for billing and payments — no separate international setups.</div>
+        </div>
+        <div class="vp-card">
+          <div class="vp-card-icon">🔄</div>
+          <div class="vp-card-title">Flexible Billing Models</div>
+          <div class="vp-card-body">One-off invoices, flat subscriptions, tiered pricing, usage-based billing, and hybrid models — all from a single platform.</div>
+        </div>
+        <div class="vp-card">
+          <div class="vp-card-icon">📊</div>
+          <div class="vp-card-title">Built-in Tax & Compliance</div>
+          <div class="vp-card-body">Auto-calculate VAT, GST, and sales tax across jurisdictions. No manual rate tables. Exportable reports for filing.</div>
+        </div>
+      </div>
+
+      <div class="subsection-title">Core Components</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Component</th><th>What it does</th><th>Who uses it most</th></tr></thead>
+          <tbody>
+            <tr><td>Invoicing</td><td>Create and send one-off or recurring invoices globally; auto-reminders and smart retries</td><td>Finance, Ops</td></tr>
+            <tr><td>Subscriptions</td><td>Manage recurring revenue — flat, per-unit, tiered, multi-frequency</td><td>SaaS, Platforms</td></tr>
+            <tr><td>Usage-Based Billing</td><td>Meter actual consumption (API calls, tokens, video seconds) and bill at period end</td><td>AI / API companies</td></tr>
+            <tr><td>Hosted Billing Checkout</td><td>Low-code payment page — live in days, PCI-DSS SAQ A compliant</td><td>Engineering-light teams</td></tr>
+            <tr><td>Airwallex Tax</td><td>Automatic indirect tax calculation on invoices, subscriptions, and checkout flows</td><td>Cross-border merchants</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout purple">
+        <div class="callout-title">One Platform Advantage</div>
+        Airwallex Billing is the only billing solution natively connected to a global payment account — revenue settles directly into Airwallex, enabling FX conversion, global payouts, and spend management without a separate treasury layer.
+      </div>
+    </section>
+
+
+    <!-- ② SALES BRIEF LINK -->
+    <section class="section" id="sales-brief">
+      <div class="section-header">
+        <div class="section-icon">📎</div>
+        <div>
+          <div class="section-num">02</div>
+          <div class="section-title">Sales Brief</div>
+        </div>
+      </div>
+
+      <p class="body">The Sales Brief is your go-to reference for the full GTM picture — ICP tiers, competitive matrix, objection handling, pricing context, and the complete sales motion. Open it alongside this lab for the deeper detail.</p>
+
+      <a class="cta-card" href="https://carynltan.github.io/airwallex-billing-sales-brief/" target="_blank" rel="noopener">
+        <div class="cta-card-left">
+          <div class="cta-eyebrow">GTM Resource · Internal</div>
+          <div class="cta-title">Airwallex Billing — Sales Brief</div>
+          <div class="cta-desc">Full product brief: ICP, competitive matrix, components, pricing, discovery framework, FAQs, and support POCs.</div>
+        </div>
+        <span class="cta-btn">Open Sales Brief ↗</span>
+      </a>
+    </section>
+
+
+    <!-- ③ BEFORE / AFTER MENTAL MODEL -->
+    <section class="section" id="mental-model">
+      <div class="section-header">
+        <div class="section-icon">🔀</div>
+        <div>
+          <div class="section-num">03</div>
+          <div class="section-title">Before / After — The Mental Model</div>
+        </div>
+      </div>
+
+      <p class="body">Use this framing when opening discovery. Most prospects are living in the "Before" world — your job is to paint the "After" without overselling it.</p>
+
+      <div class="bau-grid">
+        <div class="bau-card before">
+          <div class="bau-label">❌ Before Airwallex Billing</div>
+          <div class="bau-title">The patchwork stack problem</div>
+          <div class="bau-row">
+            <span class="bau-icon">🔀</span>
+            <span class="bau-text"><strong>Multiple tools:</strong> Chargebee or Stripe for subscriptions, Xero for invoicing, a local processor for APAC — each with its own login, contract, and data silo.</span>
+          </div>
+          <div class="bau-row">
+            <span class="bau-icon">⏱️</span>
+            <span class="bau-text"><strong>Manual reconciliation:</strong> Finance team spends days each month matching payments across systems. Errors are common, audits are stressful.</span>
+          </div>
+          <div class="bau-row">
+            <span class="bau-icon">🌐</span>
+            <span class="bau-text"><strong>FX friction:</strong> Revenue collected in USD, EUR, SGD — but each currency requires a separate account or incurs high FX markups.</span>
+          </div>
+          <div class="bau-row">
+            <span class="bau-icon">🧾</span>
+            <span class="bau-text"><strong>Tax exposure:</strong> Manually tracking VAT/GST obligations per market. One wrong rate = compliance risk.</span>
+          </div>
+          <div class="bau-row">
+            <span class="bau-icon">🛠️</span>
+            <span class="bau-text"><strong>Engineering burden:</strong> Dev team spent months building billing logic instead of the core product.</span>
+          </div>
+        </div>
+
+        <div class="bau-card after">
+          <div class="bau-label">✅ After Airwallex Billing</div>
+          <div class="bau-title">One platform, end-to-end</div>
+          <div class="bau-row">
+            <span class="bau-icon">🔗</span>
+            <span class="bau-text"><strong>Single platform:</strong> Invoices, subscriptions, usage billing, and payments — all in one Airwallex account. One contract, one reconciliation.</span>
+          </div>
+          <div class="bau-row">
+            <span class="bau-icon">⚡</span>
+            <span class="bau-text"><strong>Auto-reconciliation:</strong> Payments collected through Billing settle directly into Airwallex. Finance closes faster, with less effort.</span>
+          </div>
+          <div class="bau-row">
+            <span class="bau-icon">💱</span>
+            <span class="bau-text"><strong>130+ currencies, no extra accounts:</strong> Revenue in any currency settles into the same Airwallex account. Native FX conversion at competitive rates.</span>
+          </div>
+          <div class="bau-row">
+            <span class="bau-icon">✅</span>
+            <span class="bau-text"><strong>Automated tax:</strong> VAT, GST, and sales tax calculated per transaction, per jurisdiction. Exportable reports for filing.</span>
+          </div>
+          <div class="bau-row">
+            <span class="bau-icon">🚀</span>
+            <span class="bau-text"><strong>Live in days:</strong> Hosted Billing Checkout requires minimal code. Engineering focuses on the product, not billing infrastructure.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout orange" style="margin-top:20px">
+        <div class="callout-title">Discovery tip</div>
+        Lead with "How does your team handle billing today?" — then listen for the signals above. The more tools they name, the stronger the pain.
+      </div>
+    </section>
+
+
+    <!-- ④ USAGE-BASED BILLING SIMULATOR -->
+    <section class="section" id="simulator">
+      <div class="section-header">
+        <div class="section-icon">⚡</div>
+        <div>
+          <div class="section-num">04</div>
+          <div class="section-title">Billing Simulator</div>
+        </div>
+      </div>
+
+      <p class="body">See how Airwallex Billing calculates invoices in real-time. Toggle between product scenarios and adjust usage volumes to understand how meters, pricing tiers, and currencies affect what a customer is charged.</p>
+
+      <div class="simulator-shell">
+        <div class="sim-toolbar">
+          <div class="sim-dot red"></div><div class="sim-dot yellow"></div><div class="sim-dot green"></div>
+          <span class="sim-title-bar">Airwallex Billing · Invoice Preview</span>
+        </div>
+        <div class="sim-body">
+          <div class="sim-scenario-tabs">
+            <div class="sim-tab active" onclick="switchSim('ai')">AI / API Platform</div>
+            <div class="sim-tab" onclick="switchSim('saas')">B2B SaaS</div>
+            <div class="sim-tab" onclick="switchSim('agency')">Professional Services</div>
+          </div>
+
+          <!-- AI PANEL -->
+          <div class="sim-panel active" id="sim-ai">
+            <div class="sim-product-header">
+              <div class="sim-product-name">PixelAI — Text-to-Video Platform</div>
+              <div class="sim-product-badge">Usage-based · $0.50 / video second</div>
+            </div>
+            <div class="sim-controls">
+              <div class="sim-control-row">
+                <span class="sim-control-label">Videos generated</span>
+                <input type="range" class="sim-slider" id="ai-videos" min="10" max="500" value="120" oninput="calcAI()">
+                <span class="sim-value" id="ai-videos-val">120 videos</span>
+              </div>
+              <div class="sim-control-row">
+                <span class="sim-control-label">Avg. duration (sec)</span>
+                <input type="range" class="sim-slider" id="ai-duration" min="5" max="120" value="30" oninput="calcAI()">
+                <span class="sim-value" id="ai-duration-val">30 sec</span>
+              </div>
+              <div class="sim-control-row">
+                <span class="sim-control-label">Currency</span>
+                <select id="ai-currency" onchange="calcAI()" style="border:1px solid var(--aw-border);border-radius:6px;padding:4px 10px;font-size:12px;color:var(--aw-dark);background:var(--aw-bg);">
+                  <option value="USD">USD</option>
+                  <option value="SGD">SGD</option>
+                  <option value="EUR">EUR</option>
+                  <option value="GBP">GBP</option>
+                </select>
+                <span class="sim-value" id="ai-currency-val">USD</span>
+              </div>
+            </div>
+            <div class="sim-invoice-preview">
+              <div class="sim-invoice-title">Invoice Preview · Monthly Billing Cycle</div>
+              <div class="sim-line"><span class="sim-line-label">Total videos generated</span><span class="sim-line-val" id="ai-out-videos">120</span></div>
+              <div class="sim-line"><span class="sim-line-label">Total video seconds (meter: SUM duration_seconds)</span><span class="sim-line-val" id="ai-out-seconds">3,600 sec</span></div>
+              <div class="sim-line"><span class="sim-line-label">Rate</span><span class="sim-line-val" id="ai-out-rate">$0.50 / sec</span></div>
+              <div class="sim-line"><span class="sim-line-label">Tax (GST 9% · SG)</span><span class="sim-line-val" id="ai-out-tax">$162.00</span></div>
+              <div class="sim-total">
+                <span>Total Due</span>
+                <span class="sim-total-amount" id="ai-out-total">$1,962.00</span>
+              </div>
+            </div>
+            <div class="sim-insight" id="ai-insight"></div>
+          </div>
+
+          <!-- SAAS PANEL -->
+          <div class="sim-panel" id="sim-saas">
+            <div class="sim-product-header">
+              <div class="sim-product-name">Analytics Platform — SaaS Subscription</div>
+              <div class="sim-product-badge">Tiered · Per seat · Monthly</div>
+            </div>
+            <div class="sim-controls">
+              <div class="sim-control-row">
+                <span class="sim-control-label">Active seats</span>
+                <input type="range" class="sim-slider" id="saas-seats" min="1" max="200" value="25" oninput="calcSaaS()">
+                <span class="sim-value" id="saas-seats-val">25 seats</span>
+              </div>
+              <div class="sim-control-row">
+                <span class="sim-control-label">Billing frequency</span>
+                <select id="saas-freq" onchange="calcSaaS()" style="border:1px solid var(--aw-border);border-radius:6px;padding:4px 10px;font-size:12px;color:var(--aw-dark);background:var(--aw-bg);">
+                  <option value="monthly">Monthly</option>
+                  <option value="annual">Annual (10% off)</option>
+                </select>
+                <span class="sim-value" id="saas-freq-val">Monthly</span>
+              </div>
+            </div>
+            <div class="sim-invoice-preview">
+              <div class="sim-invoice-title">Invoice Preview · Subscription</div>
+              <div class="sim-line"><span class="sim-line-label">Seats (1–10) @ $30/seat</span><span class="sim-line-val" id="saas-tier1">$300.00</span></div>
+              <div class="sim-line"><span class="sim-line-label">Seats (11–50) @ $22/seat</span><span class="sim-line-val" id="saas-tier2">$330.00</span></div>
+              <div class="sim-line"><span class="sim-line-label">Seats (51+) @ $15/seat</span><span class="sim-line-val" id="saas-tier3">—</span></div>
+              <div class="sim-line"><span class="sim-line-label">Subtotal</span><span class="sim-line-val" id="saas-sub">$630.00</span></div>
+              <div class="sim-line"><span class="sim-line-label">Annual discount</span><span class="sim-line-val" id="saas-discount">—</span></div>
+              <div class="sim-line"><span class="sim-line-label">VAT (20% · UK)</span><span class="sim-line-val" id="saas-tax">$126.00</span></div>
+              <div class="sim-total">
+                <span>Total Due</span>
+                <span class="sim-total-amount" id="saas-total">$756.00</span>
+              </div>
+            </div>
+            <div class="sim-insight" id="saas-insight"></div>
+          </div>
+
+          <!-- AGENCY PANEL -->
+          <div class="sim-panel" id="sim-agency">
+            <div class="sim-product-header">
+              <div class="sim-product-name">Agency Retainer — Monthly Invoice</div>
+              <div class="sim-product-badge">One-off invoice · Multi-currency</div>
+            </div>
+            <div class="sim-controls">
+              <div class="sim-control-row">
+                <span class="sim-control-label">Retainer fee</span>
+                <input type="range" class="sim-slider" id="agency-fee" min="1000" max="50000" step="500" value="8000" oninput="calcAgency()">
+                <span class="sim-value" id="agency-fee-val">$8,000</span>
+              </div>
+              <div class="sim-control-row">
+                <span class="sim-control-label">Ad hoc hours</span>
+                <input type="range" class="sim-slider" id="agency-hours" min="0" max="80" value="12" oninput="calcAgency()">
+                <span class="sim-value" id="agency-hours-val">12 hrs</span>
+              </div>
+              <div class="sim-control-row">
+                <span class="sim-control-label">Hourly rate</span>
+                <input type="range" class="sim-slider" id="agency-rate" min="100" max="500" step="25" value="200" oninput="calcAgency()">
+                <span class="sim-value" id="agency-rate-val">$200/hr</span>
+              </div>
+            </div>
+            <div class="sim-invoice-preview">
+              <div class="sim-invoice-title">Invoice Preview · One-off</div>
+              <div class="sim-line"><span class="sim-line-label">Monthly retainer</span><span class="sim-line-val" id="agency-out-retainer">$8,000.00</span></div>
+              <div class="sim-line"><span class="sim-line-label">Ad hoc consulting (<span id="agency-out-hrs">12</span> hrs × $<span id="agency-out-hr-rate">200</span>)</span><span class="sim-line-val" id="agency-out-adhoc">$2,400.00</span></div>
+              <div class="sim-line"><span class="sim-line-label">Subtotal</span><span class="sim-line-val" id="agency-out-sub">$10,400.00</span></div>
+              <div class="sim-line"><span class="sim-line-label">GST (9% · SG)</span><span class="sim-line-val" id="agency-out-tax">$936.00</span></div>
+              <div class="sim-total">
+                <span>Total Due</span>
+                <span class="sim-total-amount" id="agency-out-total">$11,336.00</span>
+              </div>
+            </div>
+            <div class="sim-insight" id="agency-insight"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout gray" style="margin-top:16px">
+        <div class="callout-title">Simulator note</div>
+        Tax rates and FX rates shown are illustrative for training purposes. Always verify current rates with the Commercial team before quoting.
+      </div>
+    </section>
+
+
+    <!-- ⑤ OBJECTION FLASH CARDS -->
+    <section class="section" id="objections">
+      <div class="section-header">
+        <div class="section-icon">🃏</div>
+        <div>
+          <div class="section-num">05</div>
+          <div class="section-title">Objection Flash Cards</div>
+        </div>
+      </div>
+
+      <p class="body">Click each card to flip it and reveal the recommended response. Practise until the responses feel natural.</p>
+
+      <div class="flash-grid">
+
+        <div class="flash-card" onclick="this.classList.toggle('flipped')">
+          <div class="flash-inner">
+            <div class="flash-front">
+              <div>
+                <div class="flash-eyebrow">Objection</div>
+                <div class="flash-text">"We're already on Stripe Billing — it does everything we need."</div>
+              </div>
+              <div class="flash-hint">👆 Click to reveal response</div>
+            </div>
+            <div class="flash-back">
+              <div>
+                <div class="flash-eyebrow">Your Response</div>
+                <div class="flash-text"><strong>Probe the global angle:</strong> "That's great — Stripe is solid for domestic. How are you handling billing for customers outside of [home market]? Stripe requires separate accounts per region; Airwallex lets you bill in 130+ currencies from one account, with revenue settling directly into the same place you manage your FX and payouts."</div>
+              </div>
+              <div class="flash-hint">👆 Click to flip back</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flash-card" onclick="this.classList.toggle('flipped')">
+          <div class="flash-inner">
+            <div class="flash-front">
+              <div>
+                <div class="flash-eyebrow">Objection</div>
+                <div class="flash-text">"We don't have engineering bandwidth to integrate right now."</div>
+              </div>
+              <div class="flash-hint">👆 Click to reveal response</div>
+            </div>
+            <div class="flash-back">
+              <div>
+                <div class="flash-eyebrow">Your Response</div>
+                <div class="flash-text"><strong>Lead with Hosted Checkout:</strong> "That's exactly why Hosted Billing Checkout exists — it can go live in days with minimal backend code. Your engineers point a redirect, and Airwallex handles the checkout, payment, and compliance. You can do a full custom integration later when bandwidth allows."</div>
+              </div>
+              <div class="flash-hint">👆 Click to flip back</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flash-card" onclick="this.classList.toggle('flipped')">
+          <div class="flash-inner">
+            <div class="flash-front">
+              <div>
+                <div class="flash-eyebrow">Objection</div>
+                <div class="flash-text">"Tax compliance is handled by our finance team manually. We're fine."</div>
+              </div>
+              <div class="flash-hint">👆 Click to reveal response</div>
+            </div>
+            <div class="flash-back">
+              <div>
+                <div class="flash-eyebrow">Your Response</div>
+                <div class="flash-text"><strong>Quantify the risk:</strong> "How many markets are you calculating tax for today? At scale, manual tax management creates material audit risk — one misapplied rate across thousands of invoices adds up fast. Airwallex Tax calculates VAT, GST, and sales tax automatically per transaction, per jurisdiction, and generates exportable reports. What would it mean to hand that back to your finance team?"</div>
+              </div>
+              <div class="flash-hint">👆 Click to flip back</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flash-card" onclick="this.classList.toggle('flipped')">
+          <div class="flash-inner">
+            <div class="flash-front">
+              <div>
+                <div class="flash-eyebrow">Objection</div>
+                <div class="flash-text">"We're not sure we need usage-based billing — our model is simple."</div>
+              </div>
+              <div class="flash-hint">👆 Click to reveal response</div>
+            </div>
+            <div class="flash-back">
+              <div>
+                <div class="flash-eyebrow">Your Response</div>
+                <div class="flash-text"><strong>Plant the seed:</strong> "Totally fair — not everyone needs usage billing today. But if your pricing model ever evolves — say, you add an API tier, or want to align price with value — it's already in the platform. No migration, no new vendor. Worth knowing it's there when you need it."</div>
+              </div>
+              <div class="flash-hint">👆 Click to flip back</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flash-card" onclick="this.classList.toggle('flipped')">
+          <div class="flash-inner">
+            <div class="flash-front">
+              <div>
+                <div class="flash-eyebrow">Objection</div>
+                <div class="flash-text">"Can't we just migrate from Chargebee ourselves?"</div>
+              </div>
+              <div class="flash-hint">👆 Click to reveal response</div>
+            </div>
+            <div class="flash-back">
+              <div>
+                <div class="flash-eyebrow">Your Response</div>
+                <div class="flash-text"><strong>Acknowledge and scope:</strong> "You can — and we'll support you through it. Migration complexity varies: customer records, stored cards, active subscriptions, and historical data all need to move carefully. Our SE team can scope a migration plan with you so there are no surprises. The upside is you end up on a platform that also handles FX, payouts, and global payments — things Chargebee can't do."</div>
+              </div>
+              <div class="flash-hint">👆 Click to flip back</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flash-card" onclick="this.classList.toggle('flipped')">
+          <div class="flash-inner">
+            <div class="flash-front">
+              <div>
+                <div class="flash-eyebrow">Objection</div>
+                <div class="flash-text">"We're already an Airwallex customer — do we actually need Billing?"</div>
+              </div>
+              <div class="flash-hint">👆 Click to reveal response</div>
+            </div>
+            <div class="flash-back">
+              <div>
+                <div class="flash-eyebrow">Your Response (AM)</div>
+                <div class="flash-text"><strong>Cross-sell angle:</strong> "That's great — this is even easier then. You're already set up. The question is: how are you handling invoicing and subscription billing today? If that's sitting in Xero, Stripe, or a spreadsheet, you're one API away from doing it all inside Airwallex — with the same reconciliation, same FX rates, same support team."</div>
+              </div>
+              <div class="flash-hint">👆 Click to flip back</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+
+    <!-- ⑥ CLIENT FIT CHECKER -->
+    <section class="section" id="fit-checker">
+      <div class="section-header">
+        <div class="section-icon">🎯</div>
+        <div>
+          <div class="section-num">06</div>
+          <div class="section-title">Client Fit Checker</div>
+        </div>
+      </div>
+
+      <p class="body">Answer 5 questions about a prospect to get a fit recommendation. Use this before a first call or to prep for discovery.</p>
+
+      <div class="fit-checker">
+        <div class="fit-header">
+          <span class="fit-header-title">Fit Assessment</span>
+          <div class="fit-progress-bar" id="fit-pips">
+            <div class="fit-pip active"></div>
+            <div class="fit-pip"></div>
+            <div class="fit-pip"></div>
+            <div class="fit-pip"></div>
+            <div class="fit-pip"></div>
+          </div>
+        </div>
+
+        <div class="fit-body">
+
+          <!-- Q1 -->
+          <div class="fit-step active" id="fit-q1">
+            <div class="fit-q">What best describes the prospect's business model?</div>
+            <div class="fit-q-sub">This determines which Billing modules are most relevant.</div>
+            <div class="fit-options">
+              <div class="fit-option" onclick="fitAnswer(1,3)">
+                <div class="fit-option-radio"></div>
+                <div><div class="fit-option-label">B2B SaaS — subscriptions, seats, or usage-based pricing</div><div class="fit-option-sub">Analytics platforms, AI tools, developer APIs</div></div>
+              </div>
+              <div class="fit-option" onclick="fitAnswer(1,3)">
+                <div class="fit-option-radio"></div>
+                <div><div class="fit-option-label">Digital marketplace or platform</div><div class="fit-option-sub">Billing end-users or suppliers at scale</div></div>
+              </div>
+              <div class="fit-option" onclick="fitAnswer(1,2)">
+                <div class="fit-option-radio"></div>
+                <div><div class="fit-option-label">Professional services / agency</div><div class="fit-option-sub">Project invoicing, retainers, cross-border clients</div></div>
+              </div>
+              <div class="fit-option" onclick="fitAnswer(1,1)">
+                <div class="fit-option-radio"></div>
+                <div><div class="fit-option-label">E-commerce or primarily one-off transactions</div><div class="fit-option-sub">No recurring billing element</div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Q2 -->
+          <div class="fit-step" id="fit-q2">
+            <div class="fit-q">How many markets does the prospect bill customers in?</div>
+            <div class="fit-q-sub">Cross-border billing is a core value driver for Airwallex.</div>
+            <div class="fit-options">
+              <div class="fit-option" onclick="fitAnswer(2,3)">
+                <div class="fit-option-radio"></div>
+                <div><div class="fit-option-label">3 or more countries</div><div class="fit-option-sub">Significant cross-border billing complexity</div></div>
+              </div>
+              <div class="fit-option" onclick="fitAnswer(2,2)">
+                <div class="fit-option-radio"></div>
+                <div><div class="fit-option-label">2 countries</div><div class="fit-option-sub">Some cross-border exposure</div></div>
+              </div>
+              <div class="fit-option" onclick="fitAnswer(2,1)">
+                <div class="fit-option-radio"></div>
+                <div><div class="fit-option-label">1 country only</div><div class="fit-option-sub">Purely domestic billing</div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Q3 -->
+          <div class="fit-step" id="fit-q3">
+            <div class="fit-q">What does their current billing stack look like?</div>
+            <div class="fit-q-sub">Fragmented stacks signal displacement opportunity.</div>
+            <div class="fit-options">
+              <div class="fit-option" onclick="fitAnswer(3,3)">
+                <div class="fit-option-radio"></div>
+                <div><div class="fit-option-label">Multiple tools (e.g. Chargebee + Stripe + Xero + local processor)</div><div class="fit-option-sub">High consolidation opportunity</div></div>
+              </div>
+              <div class="fit-option" onclick="fitAnswer(3,2)">
+                <div class="fit-option-radio"></div>
+                <div><div class="fit-option-label">One billing tool but also using Airwallex for payments</div><div class="fit-option-sub">Cross-sell / consolidation angle</div></div>
+              </div>
+              <div class="fit-option" onclick="fitAnswer(3,2)">
+                <div class="fit-option-radio"></div>
+                <div><div class="fit-option-label">Single billing tool (Stripe or Chargebee only)</div><div class="fit-option-sub">Displacement possible if global pain exists</div></div>
+              </div>
+              <div class="fit-option" onclick="fitAnswer(3,1)">
+                <div class="fit-option-radio"></div>
+                <div><div class="fit-option-label">Fully manual / spreadsheets</div><div class="fit-option-sub">Early stage; may not be ready for integration</div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Q4 -->
+          <div class="fit-step" id="fit-q4">
+            <div class="fit-q">Is there a technical stakeholder involved who can own the integration?</div>
+            <div class="fit-q-sub">Billing requires at least minimal engineering involvement for full value.</div>
+            <div class="fit-options">
+              <div class="fit-option" onclick="fitAnswer(4,3)">
+                <div class="fit-option-radio"></div>
+                <div><div class="fit-option-label">Yes — Engineering / CTO / Head of Product engaged</div><div class="fit-option-sub">Strong integration path</div></div>
+              </div>
+              <div class="fit-option" onclick="fitAnswer(4,2)">
+                <div class="fit-option-radio"></div>
+                <div><div class="fit-option-label">Finance or Ops lead — no tech champion yet</div><div class="fit-option-sub">Hosted Checkout reduces the technical bar</div></div>
+              </div>
+              <div class="fit-option" onclick="fitAnswer(4,1)">
+                <div class="fit-option-radio"></div>
+                <div><div class="fit-option-label">No — purely non-technical stakeholders</div><div class="fit-option-sub">May need implementation partner or nurturing</div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Q5 -->
+          <div class="fit-step" id="fit-q5">
+            <div class="fit-q">What is their urgency or trigger for exploring a new billing solution?</div>
+            <div class="fit-q-sub">Trigger events indicate buying intent and timeline.</div>
+            <div class="fit-options">
+              <div class="fit-option" onclick="fitAnswer(5,3)">
+                <div class="fit-option-radio"></div>
+                <div><div class="fit-option-label">Active pain: expansion into new market, pricing model change, or current tool is breaking</div><div class="fit-option-sub">High urgency — move fast</div></div>
+              </div>
+              <div class="fit-option" onclick="fitAnswer(5,3)">
+                <div class="fit-option-radio"></div>
+                <div><div class="fit-option-label">Recently raised funding / announced international expansion</div><div class="fit-option-sub">Growth trigger — strong timing</div></div>
+              </div>
+              <div class="fit-option" onclick="fitAnswer(5,2)">
+                <div class="fit-option-radio"></div>
+                <div><div class="fit-option-label">Evaluating options for next quarter / no burning pain yet</div><div class="fit-option-sub">Moderate urgency — qualify further</div></div>
+              </div>
+              <div class="fit-option" onclick="fitAnswer(5,0)">
+                <div class="fit-option-radio"></div>
+                <div><div class="fit-option-label">No trigger — just curious or inbound feature inquiry</div><div class="fit-option-sub">Low urgency — nurture or qualify out</div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- OUTCOME -->
+          <div class="fit-outcome" id="fit-outcome">
+            <div class="outcome-badge" id="outcome-badge"></div>
+            <div class="outcome-headline" id="outcome-headline"></div>
+            <div class="outcome-desc" id="outcome-desc"></div>
+            <div class="outcome-actions" id="outcome-actions"></div>
+          </div>
+
+        </div>
+
+        <div class="fit-footer">
+          <span class="fit-score-display" id="fit-score-display">Score: 0 / 15</span>
+          <button class="fit-reset-btn" onclick="resetFit()">↺ Start over</button>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ⑦ DISCOVERY CHEAT SHEET -->
+    <section class="section" id="discovery">
+      <div class="section-header">
+        <div class="section-icon">🗺️</div>
+        <div>
+          <div class="section-num">07</div>
+          <div class="section-title">Discovery Cheat Sheet</div>
+        </div>
+      </div>
+
+      <p class="body">Select your role to see the right discovery questions and qualification signals. Use these in first calls — don't over-script, let the conversation flow.</p>
+
+      <div class="role-tabs">
+        <div class="role-tab active" onclick="switchRole('sdr')">SDR</div>
+        <div class="role-tab" onclick="switchRole('inbound')">Inbound AE</div>
+        <div class="role-tab" onclick="switchRole('ae')">Account Executive</div>
+        <div class="role-tab" onclick="switchRole('am')">Account Manager</div>
+      </div>
+
+      <!-- SDR -->
+      <div class="role-panel active" id="role-sdr">
+        <div class="role-goal"><strong>Goal:</strong> Qualify pain, identify fit signals, book the meeting.</div>
+        <div class="subsection-title">Top 3 Qualifying Questions</div>
+        <div class="q-list">
+          <div class="q-item"><div class="q-num">1</div><div><div class="q-text">"Are you currently using a separate tool for invoicing and billing — or is it all handled manually?"</div><div class="q-note">Probes for stack fragmentation. Multiple tools = pain.</div></div></div>
+          <div class="q-item"><div class="q-num">2</div><div><div class="q-text">"Are you billing customers across multiple countries? How's that working operationally?"</div><div class="q-note">Surfaces cross-border complexity — Airwallex's core differentiator.</div></div></div>
+          <div class="q-item"><div class="q-num">3</div><div><div class="q-text">"Is your pricing model evolving — thinking about usage-based or tiered billing at all?"</div><div class="q-note">Opens the door to usage billing and future roadmap alignment.</div></div></div>
+        </div>
+        <div class="subsection-title">Signals to Look For</div>
+        <div class="signal-grid">
+          <div class="signal-card"><div class="signal-card-title">🟢 Green Lights</div>Job posts for RevOps / Billing Engineer · Recent market expansion announcement · Currently using Stripe or Chargebee but expanding · Existing Airwallex payments customer</div>
+          <div class="signal-card"><div class="signal-card-title">🔴 Red Flags</div>Pure domestic business with no cross-border revenue · One-off only, no recurring billing · No finance or tech stakeholder identified · Very early stage (pre-revenue)</div>
+        </div>
+      </div>
+
+      <!-- INBOUND AE -->
+      <div class="role-panel" id="role-inbound">
+        <div class="role-goal"><strong>Goal:</strong> Rapidly qualify inbound intent, map the gap, route to the right demo.</div>
+        <div class="subsection-title">First Call Agenda</div>
+        <div class="q-list">
+          <div class="q-item"><div class="q-num">1</div><div><div class="q-text">"What triggered the inbound today — was there a specific problem you were looking to solve?"</div><div class="q-note">Pain-led vs feature-curious. Shapes the entire conversation.</div></div></div>
+          <div class="q-item"><div class="q-num">2</div><div><div class="q-text">"Walk me through your current billing stack — what tools are you using today, and where's the friction?"</div><div class="q-note">Maps the gap. Listen for manual steps, multi-tool mentions, or cross-border frustration.</div></div></div>
+          <div class="q-item"><div class="q-num">3</div><div><div class="q-text">"Who else is involved in evaluating this — is there a finance or engineering stakeholder we should loop in?"</div><div class="q-note">Identifies the buying committee early.</div></div></div>
+        </div>
+        <div class="subsection-title">Advance / Disqualify Signals</div>
+        <div class="signal-grid">
+          <div class="signal-card"><div class="signal-card-title">✅ Advance When</div>They mention Stripe/Chargebee as "not working" · Cross-border billing complexity · Finance and Engineering both involved · Active Airwallex account</div>
+          <div class="signal-card"><div class="signal-card-title">❌ Disqualify When</div>Pure B2C or e-commerce · 100% one-off invoicing, no recurring element · Single market only with simple flat invoicing needs</div>
+        </div>
+      </div>
+
+      <!-- AE -->
+      <div class="role-panel" id="role-ae">
+        <div class="role-goal"><strong>Goal:</strong> Full discovery → tailored demo → business case → close.</div>
+        <div class="subsection-title">5 Discovery Must-Answers (before any demo)</div>
+        <div class="q-list">
+          <div class="q-item"><div class="q-num">1</div><div><div class="q-text">"What does your current billing stack look like, and what's broken about it?"</div><div class="q-note">Maps complexity and displacement opportunity.</div></div></div>
+          <div class="q-item"><div class="q-num">2</div><div><div class="q-text">"Who feels the pain most — Finance, Engineering, or Ops?"</div><div class="q-note">Identifies champion and shapes the business case angle.</div></div></div>
+          <div class="q-item"><div class="q-num">3</div><div><div class="q-text">"What's the trigger for looking at this now? New market launch? Pricing model change?"</div><div class="q-note">Urgency and timeline. No trigger = no deal velocity.</div></div></div>
+          <div class="q-item"><div class="q-num">4</div><div><div class="q-text">"What does success look like in 6 months — and who defines that internally?"</div><div class="q-note">Surfaces KPIs and the economic buyer.</div></div></div>
+          <div class="q-item"><div class="q-num">5</div><div><div class="q-text">"What's the cost of doing nothing? How much manual effort, compliance risk, or revenue leakage is the status quo costing?"</div><div class="q-note">Quantifies the business case. Critical for enterprise deals.</div></div></div>
+        </div>
+        <div class="callout orange" style="margin-top:16px">
+          <div class="callout-title">Demo customisation rule</div>
+          Always demo the module that matches their primary pain first. Manual invoicing pain → start with invoice + dunning. Subscription complexity → start with subscription lifecycle. Tax anxiety → start with Airwallex Tax. Engineering burden → start with Hosted Checkout (PCI-DSS SAQ A).
+        </div>
+      </div>
+
+      <!-- AM -->
+      <div class="role-panel" id="role-am">
+        <div class="role-goal"><strong>Goal:</strong> Expand existing Airwallex accounts into Billing — cross-sell motion.</div>
+        <div class="subsection-title">Where to Look in Your Book</div>
+        <div class="q-list">
+          <div class="q-item"><div class="q-num">1</div><div><div class="q-text">"We've been looking at how [Company] is using Airwallex for payments. Are you handling invoicing and subscription billing inside Airwallex, or is that sitting in a separate tool?"</div><div class="q-note">Expansion opener. Works best in QBRs or check-in calls.</div></div></div>
+          <div class="q-item"><div class="q-num">2</div><div><div class="q-text">"You mentioned [Xero / Stripe / Chargebee] — are you looking to consolidate that into one platform?"</div><div class="q-note">Follows up on tool mentions. Plants the consolidation idea.</div></div></div>
+          <div class="q-item"><div class="q-num">3</div><div><div class="q-text">"You recently announced expansion into [market] — how are you planning to handle billing in that region?"</div><div class="q-note">Trigger-based opener. Best used after a news event or LinkedIn signal.</div></div></div>
+        </div>
+        <div class="subsection-title">Cross-sell Qualification Signals</div>
+        <div class="signal-grid">
+          <div class="signal-card"><div class="signal-card-title">🟢 Strong Cross-sell Fit</div>Billing recurring customers · Invoicing manually or via disconnected tool · Tax compliance complexity · AI / API company with variable consumption models</div>
+          <div class="signal-card"><div class="signal-card-title">📌 Where to Look</div>QBR conversations · Xero / QuickBooks mentions · Recent fundraise or expansion announcements · Job postings for RevOps or Finance Automation roles</div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ⑧ KNOWLEDGE CHECK -->
+    <section class="section" id="knowledge-check">
+      <div class="section-header">
+        <div class="section-icon">✅</div>
+        <div>
+          <div class="section-num">08</div>
+          <div class="section-title">Knowledge Check</div>
+        </div>
+      </div>
+
+      <p class="body">5 questions. Select your answer — the correct response is revealed immediately. See how you go before your first real prospect call.</p>
+
+      <div class="quiz-shell">
+        <div class="quiz-header">
+          <span class="quiz-header-title">Airwallex Billing — Quick Quiz</span>
+          <span class="quiz-score-pill" id="quiz-score-pill">0 / 5</span>
+        </div>
+
+        <div class="quiz-body">
+
+          <!-- Q1 -->
+          <div class="quiz-q-area active" id="quiz-q1">
+            <div class="quiz-q-num">Question 1 of 5</div>
+            <div class="quiz-q-text">A prospect says they use Stripe Billing and "it works fine." What is the strongest counter-position for Airwallex Billing?</div>
+            <div class="quiz-options" id="quiz-opts-1">
+              <div class="quiz-option" onclick="answerQuiz(1,0,1)"><div class="quiz-opt-letter">A</div><div class="quiz-opt-text">Airwallex has lower transaction fees than Stripe.</div></div>
+              <div class="quiz-option" onclick="answerQuiz(1,1,1)"><div class="quiz-opt-letter">B</div><div class="quiz-opt-text">Airwallex supports 130+ currencies natively in one account, while Stripe requires separate international setups — making it the stronger choice for companies billing globally.</div></div>
+              <div class="quiz-option" onclick="answerQuiz(1,2,1)"><div class="quiz-opt-letter">C</div><div class="quiz-opt-text">Airwallex has a better UI and is easier to use than Stripe.</div></div>
+              <div class="quiz-option" onclick="answerQuiz(1,3,1)"><div class="quiz-opt-letter">D</div><div class="quiz-opt-text">Airwallex Billing has more payment methods than Stripe.</div></div>
+            </div>
+            <div class="quiz-reveal" id="quiz-reveal-1"><strong>Correct: B.</strong> The core Airwallex Billing differentiator vs. Stripe is the global-by-default architecture — one account for billing across 130+ currencies, with revenue settling directly into the same Airwallex account used for FX and payouts. Stripe requires separate accounts per region. Always anchor on the cross-border angle when displacing Stripe.</div>
+            <button class="quiz-next-btn" id="quiz-next-1" onclick="nextQuestion(2)">Next question →</button>
+          </div>
+
+          <!-- Q2 -->
+          <div class="quiz-q-area" id="quiz-q2">
+            <div class="quiz-q-num">Question 2 of 5</div>
+            <div class="quiz-q-text">An AI platform charges $0.50 per second of video generated. In Airwallex Billing, what resource tracks and aggregates this consumption before invoicing?</div>
+            <div class="quiz-options" id="quiz-opts-2">
+              <div class="quiz-option" onclick="answerQuiz(2,0,2)"><div class="quiz-opt-letter">A</div><div class="quiz-opt-text">A Price object with a usage-based flag.</div></div>
+              <div class="quiz-option" onclick="answerQuiz(2,1,2)"><div class="quiz-opt-letter">B</div><div class="quiz-opt-text">A Subscription with auto-charge enabled.</div></div>
+              <div class="quiz-option" onclick="answerQuiz(2,2,2)"><div class="quiz-opt-letter">C</div><div class="quiz-opt-text">A Meter — which defines the aggregation method (e.g. SUM of duration_seconds) and transforms raw usage events into a billable quantity.</div></div>
+              <div class="quiz-option" onclick="answerQuiz(2,3,2)"><div class="quiz-opt-letter">D</div><div class="quiz-opt-text">A Webhook event listener that counts API calls.</div></div>
+            </div>
+            <div class="quiz-reveal" id="quiz-reveal-2"><strong>Correct: C.</strong> The Meter is the core usage-billing resource. It defines which usage event to monitor (e.g. "video_generation") and how to aggregate values (SUM, COUNT, MAX, UNIQUE, LAST). Raw usage events are ingested via API, and the meter aggregates them into a billable quantity at period end. The Price is then linked to the meter to determine the rate per unit.</div>
+            <button class="quiz-next-btn" id="quiz-next-2" onclick="nextQuestion(3)">Next question →</button>
+          </div>
+
+          <!-- Q3 -->
+          <div class="quiz-q-area" id="quiz-q3">
+            <div class="quiz-q-num">Question 3 of 5</div>
+            <div class="quiz-q-text">A prospect's CTO says "we don't have bandwidth to integrate a new billing system." What is the best immediate response?</div>
+            <div class="quiz-options" id="quiz-opts-3">
+              <div class="quiz-option" onclick="answerQuiz(3,0,3)"><div class="quiz-opt-letter">A</div><div class="quiz-opt-text">Offer to come back in 6 months when they have more capacity.</div></div>
+              <div class="quiz-option" onclick="answerQuiz(3,1,3)"><div class="quiz-opt-letter">B</div><div class="quiz-opt-text">Propose a full API integration scoping session immediately.</div></div>
+              <div class="quiz-option" onclick="answerQuiz(3,2,3)"><div class="quiz-opt-letter">C</div><div class="quiz-opt-text">Introduce Hosted Billing Checkout — a low-code option that can go live in days with minimal backend work, deferring full custom integration for later.</div></div>
+              <div class="quiz-option" onclick="answerQuiz(3,3,3)"><div class="quiz-opt-letter">D</div><div class="quiz-opt-text">Suggest they hire a dedicated billing engineer before proceeding.</div></div>
+            </div>
+            <div class="quiz-reveal" id="quiz-reveal-3"><strong>Correct: C.</strong> Hosted Billing Checkout is purpose-built for this objection. It's PCI-DSS SAQ A compliant and can be live in days with a simple redirect — no full integration required. Engineering can do the deeper build later. Always lead with this when bandwidth is the concern, as it removes the integration barrier to getting started.</div>
+            <button class="quiz-next-btn" id="quiz-next-3" onclick="nextQuestion(4)">Next question →</button>
+          </div>
+
+          <!-- Q4 -->
+          <div class="quiz-q-area" id="quiz-q4">
+            <div class="quiz-q-num">Question 4 of 5</div>
+            <div class="quiz-q-text">Which prospect type is the WEAKEST fit for Airwallex Billing?</div>
+            <div class="quiz-options" id="quiz-opts-4">
+              <div class="quiz-option" onclick="answerQuiz(4,0,2)"><div class="quiz-opt-letter">A</div><div class="quiz-opt-text">A Series B B2B SaaS company billing customers in 8 countries with a mix of flat and usage-based pricing.</div></div>
+              <div class="quiz-option" onclick="answerQuiz(4,1,2)"><div class="quiz-opt-letter">B</div><div class="quiz-opt-text">A domestic e-commerce brand processing one-off transactions only, with no recurring billing or international exposure.</div></div>
+              <div class="quiz-option" onclick="answerQuiz(4,2,2)"><div class="quiz-opt-letter">C</div><div class="quiz-opt-text">A digital agency invoicing international clients on project-based retainers.</div></div>
+              <div class="quiz-option" onclick="answerQuiz(4,3,2)"><div class="quiz-opt-letter">D</div><div class="quiz-opt-text">An API platform charging customers per API call across APAC and EU.</div></div>
+            </div>
+            <div class="quiz-reveal" id="quiz-reveal-4"><strong>Correct: B.</strong> Domestic-only e-commerce with one-off transactions is the weakest fit. Airwallex Billing's strongest value drivers are cross-border billing, recurring revenue management, and tax complexity across jurisdictions — none of which are present in a domestic, one-off transactional business. Don't waste pipeline on low-fit prospects.</div>
+            <button class="quiz-next-btn" id="quiz-next-4" onclick="nextQuestion(5)">Next question →</button>
+          </div>
+
+          <!-- Q5 SCENARIO -->
+          <div class="quiz-q-area" id="quiz-q5">
+            <div class="quiz-q-num">Question 5 of 5 — Scenario</div>
+            <div class="quiz-q-text">You're in discovery with a CFO. She says: "We sell to 12 countries, our finance team spends 3 days each month reconciling payments, and we had a tax audit scare last year in Germany." What do you do next?</div>
+            <div class="quiz-options" id="quiz-opts-5">
+              <div class="quiz-option" onclick="answerQuiz(5,0,3)"><div class="quiz-opt-letter">A</div><div class="quiz-opt-text">Send a product brochure and follow up next week.</div></div>
+              <div class="quiz-option" onclick="answerQuiz(5,1,3)"><div class="quiz-opt-letter">B</div><div class="quiz-opt-text">Focus the conversation on reconciliation and tax pain — quantify the 3 days/month cost and the audit risk — then propose a tailored demo starting with Airwallex Tax and auto-reconciliation.</div></div>
+              <div class="quiz-option" onclick="answerQuiz(5,2,3)"><div class="quiz-opt-letter">C</div><div class="quiz-opt-text">Pivot to usage-based billing features since they're a global company.</div></div>
+              <div class="quiz-option" onclick="answerQuiz(5,3,3)"><div class="quiz-opt-letter">D</div><div class="quiz-opt-text">Recommend she speaks to their tax advisor before proceeding.</div></div>
+            </div>
+            <div class="quiz-reveal" id="quiz-reveal-5"><strong>Correct: B.</strong> This is a strong-fit prospect with three clear pain signals: cross-border billing (12 countries), reconciliation burden (3 days/month × headcount cost = quantifiable), and tax compliance anxiety (audit scare = emotional trigger). The next step is to quantify the cost of the status quo, then propose a demo anchored on Airwallex Tax and auto-reconciliation — the exact modules that solve her stated pain. Always demo the pain, not the product.</div>
+            <button class="quiz-next-btn" id="quiz-next-5" onclick="finishQuiz()">See my results →</button>
+          </div>
+
+          <!-- COMPLETE SCREEN -->
+          <div class="quiz-complete" id="quiz-complete">
+            <div class="quiz-complete-icon" id="quiz-complete-icon">🎉</div>
+            <div class="quiz-complete-score" id="quiz-complete-score">0/5</div>
+            <div class="quiz-complete-title" id="quiz-complete-title">Well done!</div>
+            <div class="quiz-complete-sub" id="quiz-complete-sub">Review any missed questions above, then head back to the Sales Brief for deeper context.</div>
+            <button class="quiz-restart-btn" onclick="restartQuiz()">↺ Try again</button>
+          </div>
+
+        </div>
+
+        <div class="quiz-footer">
+          <div class="quiz-progress-dots" id="quiz-dots">
+            <div class="quiz-dot current"></div>
+            <div class="quiz-dot"></div>
+            <div class="quiz-dot"></div>
+            <div class="quiz-dot"></div>
+            <div class="quiz-dot"></div>
+          </div>
+          <span class="quiz-q-counter" id="quiz-q-counter">Question 1 of 5</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="doc-footer">
+  <div><span class="brand">Airwallex</span> · Billing Learning Lab · Internal Training Only · Do Not Distribute Externally</div>
+  <div>Last Updated: 30 May 2026</div>
+</footer>
+
+<script>
+/* ────────────────────────────────────────
+   TOC ACTIVE STATE
+──────────────────────────────────────── */
+const sections = document.querySelectorAll('.section');
+const tocItems = document.querySelectorAll('.toc-item');
+
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      tocItems.forEach(i => i.classList.remove('active'));
+      const active = document.querySelector(`.toc-item[href="#${entry.target.id}"]`);
+      if (active) active.classList.add('active');
+    }
+  });
+}, { threshold: 0.3, rootMargin: '-20px 0px -60% 0px' });
+
+sections.forEach(s => observer.observe(s));
+
+/* ────────────────────────────────────────
+   SIMULATOR
+──────────────────────────────────────── */
+const fxRates = { USD: 1, SGD: 1.35, EUR: 0.92, GBP: 0.79 };
+const fxSymbols = { USD: '$', SGD: 'S$', EUR: '€', GBP: '£' };
+
+function fmt(val, sym) {
+  return sym + val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function switchSim(tab) {
+  document.querySelectorAll('.sim-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.sim-panel').forEach(p => p.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('sim-' + tab).classList.add('active');
+  if (tab === 'ai') calcAI();
+  if (tab === 'saas') calcSaaS();
+  if (tab === 'agency') calcAgency();
+}
+
+function calcAI() {
+  const videos = parseInt(document.getElementById('ai-videos').value);
+  const dur = parseInt(document.getElementById('ai-duration').value);
+  const currency = document.getElementById('ai-currency').value;
+  const rate = fxRates[currency];
+  const sym = fxSymbols[currency];
+  const ratePerSec = 0.50 * rate;
+  const totalSec = videos * dur;
+  const subtotal = totalSec * ratePerSec;
+  const taxRate = currency === 'SGD' ? 0.09 : (currency === 'EUR' || currency === 'GBP') ? 0.20 : 0.00;
+  const tax = subtotal * taxRate;
+  const total = subtotal + tax;
+  const taxLabel = currency === 'SGD' ? 'GST 9% · SG' : (currency === 'EUR') ? 'VAT 20% · EU' : (currency === 'GBP') ? 'VAT 20% · UK' : 'Tax (0%)';
+
+  document.getElementById('ai-videos-val').textContent = videos + ' videos';
+  document.getElementById('ai-duration-val').textContent = dur + ' sec';
+  document.getElementById('ai-currency-val').textContent = '';
+  document.getElementById('ai-out-videos').textContent = videos.toLocaleString();
+  document.getElementById('ai-out-seconds').textContent = totalSec.toLocaleString() + ' sec';
+  document.getElementById('ai-out-rate').textContent = fmt(ratePerSec, sym) + ' / sec';
+  document.querySelector('#sim-ai .sim-line:nth-child(4) .sim-line-label').textContent = 'Tax (' + taxLabel + ')';
+  document.getElementById('ai-out-tax').textContent = fmt(tax, sym);
+  document.getElementById('ai-out-total').textContent = fmt(total, sym);
+
+  const insight = document.getElementById('ai-insight');
+  if (total > 5000 * rate) {
+    insight.innerHTML = '<strong>💡 Seller tip:</strong> At this volume, reconciliation and multi-currency settlement become material. Lead with the "one account" story — revenue in ' + currency + ' settles directly into Airwallex with no manual treasury step.';
+  } else if (dur > 60) {
+    insight.innerHTML = '<strong>💡 Seller tip:</strong> Long video durations mean high per-customer bills. Usage-based billing protects the prospect\'s cash flow — they only pay for what\'s actually consumed, not a flat overage.';
+  } else {
+    insight.innerHTML = '<strong>💡 Seller tip:</strong> Emphasise the <strong>Meter → Usage Event → Invoice</strong> chain. The prospect\'s backend fires events; Airwallex handles all the aggregation and billing logic automatically.';
+  }
+}
+
+function calcSaaS() {
+  const seats = parseInt(document.getElementById('saas-seats').value);
+  const freq = document.getElementById('saas-freq').value;
+  document.getElementById('saas-seats-val').textContent = seats + ' seats';
+  document.getElementById('saas-freq-val').textContent = freq === 'annual' ? 'Annual' : 'Monthly';
+
+  const t1 = Math.min(seats, 10) * 30;
+  const t2 = seats > 10 ? Math.min(seats - 10, 40) * 22 : 0;
+  const t3 = seats > 50 ? (seats - 50) * 15 : 0;
+  let sub = t1 + t2 + t3;
+  const discount = freq === 'annual' ? sub * 0.10 : 0;
+  sub -= discount;
+  const tax = sub * 0.20; // VAT UK
+  const total = sub + tax;
+
+  document.getElementById('saas-tier1').textContent = '$' + t1.toFixed(2);
+  document.getElementById('saas-tier2').textContent = t2 > 0 ? '$' + t2.toFixed(2) : '—';
+  document.getElementById('saas-tier3').textContent = t3 > 0 ? '$' + t3.toFixed(2) : '—';
+  document.getElementById('saas-sub').textContent = '$' + (t1 + t2 + t3).toFixed(2);
+  document.getElementById('saas-discount').textContent = discount > 0 ? '−$' + discount.toFixed(2) : '—';
+  document.getElementById('saas-tax').textContent = '$' + tax.toFixed(2);
+  document.getElementById('saas-total').textContent = '$' + total.toFixed(2);
+
+  const insight = document.getElementById('saas-insight');
+  if (seats > 50) {
+    insight.innerHTML = '<strong>💡 Seller tip:</strong> At 50+ seats, tiered pricing significantly lowers the per-seat cost — a strong upsell story. Airwallex Billing handles proration automatically when seat count changes mid-cycle.';
+  } else if (freq === 'annual') {
+    insight.innerHTML = '<strong>💡 Seller tip:</strong> Annual billing improves cash flow for the merchant and reduces churn risk. Airwallex supports multi-frequency subscriptions — a customer can pay annually for base seats and monthly for add-ons, all in one subscription.';
+  } else {
+    insight.innerHTML = '<strong>💡 Seller tip:</strong> Tiered pricing is natively supported — no custom code. Show how Airwallex auto-calculates the tier breakpoints and handles proration when seats change.';
+  }
+}
+
+function calcAgency() {
+  const fee = parseInt(document.getElementById('agency-fee').value);
+  const hours = parseInt(document.getElementById('agency-hours').value);
+  const rate = parseInt(document.getElementById('agency-rate').value);
+  const adhoc = hours * rate;
+  const sub = fee + adhoc;
+  const tax = sub * 0.09;
+  const total = sub + tax;
+
+  document.getElementById('agency-fee-val').textContent = '$' + fee.toLocaleString();
+  document.getElementById('agency-hours-val').textContent = hours + ' hrs';
+  document.getElementById('agency-rate-val').textContent = '$' + rate + '/hr';
+  document.getElementById('agency-out-retainer').textContent = '$' + fee.toLocaleString('en-US', {minimumFractionDigits:2});
+  document.getElementById('agency-out-hrs').textContent = hours;
+  document.getElementById('agency-out-hr-rate').textContent = rate;
+  document.getElementById('agency-out-adhoc').textContent = '$' + adhoc.toLocaleString('en-US', {minimumFractionDigits:2});
+  document.getElementById('agency-out-sub').textContent = '$' + sub.toLocaleString('en-US', {minimumFractionDigits:2});
+  document.getElementById('agency-out-tax').textContent = '$' + tax.toFixed(2);
+  document.getElementById('agency-out-total').textContent = '$' + total.toFixed(2);
+
+  const insight = document.getElementById('agency-insight');
+  if (fee > 20000) {
+    insight.innerHTML = '<strong>💡 Seller tip:</strong> High-value invoices across borders create FX exposure. With Airwallex, the client can pay in their local currency — the agency receives in their preferred currency, with FX handled natively.';
+  } else {
+    insight.innerHTML = '<strong>💡 Seller tip:</strong> Agencies often track ad hoc hours in spreadsheets. Airwallex Billing line items map directly to invoice line items — finance sends a polished invoice with one click, and the client pays via 160+ payment methods.';
+  }
+}
+
+// Init
+calcAI(); calcSaaS(); calcAgency();
+
+/* ────────────────────────────────────────
+   CLIENT FIT CHECKER
+──────────────────────────────────────── */
+let fitScores = [];
+let fitCurrentQ = 1;
+const totalFitQ = 5;
+
+function updatePips() {
+  const pips = document.querySelectorAll('#fit-pips .fit-pip');
+  pips.forEach((pip, i) => {
+    pip.classList.remove('done', 'active');
+    if (i < fitScores.length) pip.classList.add('done');
+    else if (i === fitScores.length) pip.classList.add('active');
+  });
+}
+
+function fitAnswer(q, score) {
+  fitScores.push(score);
+  const total = fitScores.reduce((a, b) => a + b, 0);
+  document.getElementById('fit-score-display').textContent = 'Score: ' + total + ' / 15';
+
+  document.getElementById('fit-q' + q).classList.remove('active');
+
+  if (q < totalFitQ) {
+    fitCurrentQ = q + 1;
+    document.getElementById('fit-q' + fitCurrentQ).classList.add('active');
+    updatePips();
+  } else {
+    showFitOutcome(total);
+  }
+}
+
+function showFitOutcome(total) {
+  document.querySelectorAll('.fit-step').forEach(s => s.classList.remove('active'));
+  const outcome = document.getElementById('fit-outcome');
+  outcome.classList.add('visible');
+
+  const badge = document.getElementById('outcome-badge');
+  const headline = document.getElementById('outcome-headline');
+  const desc = document.getElementById('outcome-desc');
+  const actions = document.getElementById('outcome-actions');
+
+  // Update pips — all done
+  const pips = document.querySelectorAll('#fit-pips .fit-pip');
+  pips.forEach(pip => { pip.classList.remove('active'); pip.classList.add('done'); });
+
+  let badgeClass, badgeText, headlineText, descText, actionsHTML;
+
+  if (total >= 13) {
+    badgeClass = 'go'; badgeText = '🟢 Strong Fit';
+    headlineText = 'Strong Fit — Go Pitch';
+    descText = 'This prospect ticks all the boxes: multi-market billing, billing stack pain, technical stakeholder, and active urgency. Prioritise this account and move fast to a discovery call and tailored demo.';
+    actionsHTML = '<div class="outcome-action">Book a discovery call within 48 hours</div><div class="outcome-action">Loop in SE for technical scoping</div><div class="outcome-action">Demo the module matching their primary pain first</div>';
+  } else if (total >= 10) {
+    badgeClass = 'go'; badgeText = '🟢 Strong Fit';
+    headlineText = 'Strong Fit — Go Pitch';
+    descText = 'Good fit across the key dimensions. Some signals are strong, others moderate — but there\'s enough to proceed confidently. Focus discovery on confirming urgency and identifying the economic buyer.';
+    actionsHTML = '<div class="outcome-action">Proceed to discovery — confirm trigger and timeline</div><div class="outcome-action">Map the buying committee (Finance + Engineering)</div><div class="outcome-action">Qualify urgency before committing SE resources</div>';
+  } else if (total >= 7) {
+    badgeClass = 'caveat'; badgeText = '🟡 Good Fit, With Caveat';
+    headlineText = 'Good Fit — Proceed With Caveats';
+    descText = 'There\'s real potential here, but one or more signals are weak — likely domestic-only billing, no technical champion, or low urgency. Proceed, but set expectations and address the caveat in your first call.';
+    actionsHTML = '<div class="outcome-action">Identify and resolve the weak signal first (market reach? stakeholder? urgency?)</div><div class="outcome-action">Use Hosted Checkout to reduce integration barrier if tech is the concern</div><div class="outcome-action">Set a qualified "advance or park" gate after the first call</div>';
+  } else if (total >= 4) {
+    badgeClass = 'nurture'; badgeText = '🟠 Potential — Nurture';
+    headlineText = 'Potential — Nurture for Future';
+    descText = 'Not a strong fit right now, but the fundamentals could develop. They may be early-stage, domestic-only for now, or lack a billing pain trigger. Keep them warm for when conditions change.';
+    actionsHTML = '<div class="outcome-action">Add to nurture sequence — check back in 90 days</div><div class="outcome-action">Share content on global billing and usage-based pricing to plant seeds</div><div class="outcome-action">Monitor for trigger events (expansion announcement, funding round)</div>';
+  } else if (fitScores[1] === 3 && total >= 5) {
+    // Existing Airwallex cross-sell signal
+    badgeClass = 'crosssell'; badgeText = '🔵 Airwallex Customer';
+    headlineText = 'Already Using Airwallex — Cross-sell Now';
+    descText = 'This is an existing Airwallex account running billing through another tool. This is a direct cross-sell opportunity for AMs — the infrastructure is already in place.';
+    actionsHTML = '<div class="outcome-action">Use QBR or check-in to introduce Billing consolidation angle</div><div class="outcome-action">Lead with reconciliation and FX settlement benefits</div><div class="outcome-action">Loop in Customer Success for a warm intro to the finance team</div>';
+  } else {
+    badgeClass = 'insufficient'; badgeText = '⚪ Insufficient Fit';
+    headlineText = 'Insufficient Fit Signals';
+    descText = 'Based on current signals, this prospect is unlikely to get strong value from Airwallex Billing in the near term. Consider parking or disqualifying to protect pipeline quality.';
+    actionsHTML = '<div class="outcome-action">Disqualify from active pipeline — park for 6+ months</div><div class="outcome-action">Note disqualification reason in CRM</div><div class="outcome-action">Re-evaluate if they expand internationally or shift to recurring billing</div>';
+  }
+
+  badge.className = 'outcome-badge ' + badgeClass;
+  badge.textContent = badgeText;
+  headline.textContent = headlineText;
+  desc.textContent = descText;
+  actions.innerHTML = actionsHTML;
+}
+
+function resetFit() {
+  fitScores = [];
+  fitCurrentQ = 1;
+  document.getElementById('fit-score-display').textContent = 'Score: 0 / 15';
+  document.getElementById('fit-outcome').classList.remove('visible');
+  document.querySelectorAll('.fit-step').forEach(s => s.classList.remove('active'));
+  document.getElementById('fit-q1').classList.add('active');
+  updatePips();
+}
+
+/* ────────────────────────────────────────
+   ROLE TABS
+──────────────────────────────────────── */
+function switchRole(role) {
+  document.querySelectorAll('.role-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.role-panel').forEach(p => p.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('role-' + role).classList.add('active');
+}
+
+/* ────────────────────────────────────────
+   KNOWLEDGE CHECK QUIZ
+──────────────────────────────────────── */
+const correctAnswers = { 1: 1, 2: 2, 3: 2, 4: 1, 5: 1 };
+let quizScores = {};
+let quizCurrent = 1;
+let quizTotal = 0;
+
+function answerQuiz(q, chosen, correctIndex) {
+  const opts = document.querySelectorAll('#quiz-opts-' + q + ' .quiz-option');
+  opts.forEach((opt, i) => {
+    opt.classList.add('disabled');
+    opt.style.pointerEvents = 'none';
+    if (i === correctAnswers[q]) opt.classList.add(chosen === correctAnswers[q] && i === chosen ? 'correct' : 'correct');
+    if (i === chosen && chosen !== correctAnswers[q]) opt.classList.add('wrong');
+  });
+  // Re-apply correct highlighting
+  opts.forEach((opt, i) => { opt.classList.remove('correct', 'wrong', 'missed'); });
+  opts.forEach((opt, i) => {
+    opt.classList.add('disabled');
+    opt.style.pointerEvents = 'none';
+    if (i === correctAnswers[q]) opt.classList.add('missed');
+    if (i === chosen && chosen !== correctAnswers[q]) { opt.classList.add('wrong'); }
+    if (i === chosen && chosen === correctAnswers[q]) { opt.classList.remove('missed'); opt.classList.add('correct'); }
+  });
+
+  const correct = chosen === correctAnswers[q];
+  if (correct) quizTotal++;
+  quizScores[q] = correct;
+
+  document.getElementById('quiz-reveal-' + q).classList.add('visible');
+  document.getElementById('quiz-next-' + q).classList.add('visible');
+  document.getElementById('quiz-score-pill').textContent = quizTotal + ' / 5';
+  updateQuizDots(q, correct);
+}
+
+function updateQuizDots(q, correct) {
+  const dots = document.querySelectorAll('#quiz-dots .quiz-dot');
+  dots[q - 1].classList.remove('current');
+  dots[q - 1].classList.add(correct ? 'done-correct' : 'done-wrong');
+  if (q < 5) dots[q].classList.add('current');
+}
+
+function nextQuestion(nextQ) {
+  document.getElementById('quiz-q' + (nextQ - 1)).classList.remove('active');
+  document.getElementById('quiz-q' + nextQ).classList.add('active');
+  document.getElementById('quiz-q-counter').textContent = 'Question ' + nextQ + ' of 5';
+}
+
+function finishQuiz() {
+  document.getElementById('quiz-q5').classList.remove('active');
+  const complete = document.getElementById('quiz-complete');
+  complete.classList.add('visible');
+  const score = quizTotal;
+  document.getElementById('quiz-complete-score').textContent = score + '/5';
+
+  let icon, title, sub;
+  if (score === 5) { icon = '🏆'; title = 'Perfect score!'; sub = 'You\'re ready to pitch. Head into your first call with confidence.'; }
+  else if (score >= 4) { icon = '🎉'; title = 'Almost there!'; sub = 'Review the one you missed — it\'ll sharpen your positioning in the field.'; }
+  else if (score >= 3) { icon = '📚'; title = 'Good foundation.'; sub = 'Go back over the sections for the questions you missed, then try again.'; }
+  else { icon = '🔄'; title = 'Keep learning.'; sub = 'Work through the lab again before your next prospect call. The simulator and flash cards are your fastest path to confidence.'; }
+
+  document.getElementById('quiz-complete-icon').textContent = icon;
+  document.getElementById('quiz-complete-title').textContent = title;
+  document.getElementById('quiz-complete-sub').textContent = sub;
+  document.getElementById('quiz-q-counter').textContent = 'Complete';
+}
+
+function restartQuiz() {
+  quizScores = {}; quizTotal = 0; quizCurrent = 1;
+  document.getElementById('quiz-score-pill').textContent = '0 / 5';
+  document.getElementById('quiz-q-counter').textContent = 'Question 1 of 5';
+  document.querySelectorAll('.quiz-q-area').forEach(q => q.classList.remove('active'));
+  document.getElementById('quiz-q1').classList.add('active');
+  document.getElementById('quiz-complete').classList.remove('visible');
+
+  for (let i = 1; i <= 5; i++) {
+    const opts = document.querySelectorAll('#quiz-opts-' + i + ' .quiz-option');
+    opts.forEach(opt => {
+      opt.classList.remove('correct', 'wrong', 'missed', 'disabled');
+      opt.style.pointerEvents = '';
+    });
+    document.getElementById('quiz-reveal-' + i).classList.remove('visible');
+    document.getElementById('quiz-next-' + i).classList.remove('visible');
+  }
+
+  const dots = document.querySelectorAll('#quiz-dots .quiz-dot');
+  dots.forEach((d, i) => { d.classList.remove('done-correct', 'done-wrong', 'current'); if (i === 0) d.classList.add('current'); });
+}
+</script>
+</body>
+</html>
